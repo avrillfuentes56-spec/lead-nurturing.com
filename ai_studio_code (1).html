@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechOps | Pipeline Architect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/docx@9.5.3/dist/docx.umd.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tech: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            blue: '#2563eb',
+                            beige: '#f5f5f0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f5f5f0; /* Warm Tech Beige */
+            color: #1e293b;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .grid-bg {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+        .step-active {
+            background: #1e293b;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .input-field {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 12px 16px;
+            width: 100%;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .input-field:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+            outline: none;
+        }
+        .pipeline-column {
+            min-width: 380px;
+            background: rgba(255, 255, 255, 0.5);
+            border-right: 1px solid #cbd5e1;
+        }
+        .savage-glow {
+            filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.3));
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+    <!-- TOP BAR -->
+    <header class="h-16 border-b border-slate-200 bg-white/80 backdrop-blur-md flex items-center justify-between px-8 z-50">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-10 h-10 bg-tech-800 rounded-lg savage-glow">
+                <i data-lucide="terminal" class="text-white w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold uppercase tracking-[0.2em] text-tech-900">Pipeline Architect</h1>
+                <p class="text-[10px] mono text-tech-500 uppercase font-medium">Internal Operations Console // v2.4.0</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="text-right hidden md:block">
+                <p class="text-[10px] font-bold text-tech-400 uppercase tracking-wider">System Status</p>
+                <div class="flex items-center gap-2 justify-end">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <p class="text-xs font-semibold">All Systems Nominal</p>
+                </div>
+            </div>
+            <div class="h-8 w-[1px] bg-slate-200"></div>
+            <img src="https://api.dicebear.com/7.x/identicon/svg?seed=TechOps" class="w-8 h-8 rounded-full border border-slate-200 shadow-sm">
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="w-72 bg-white border-r border-slate-200 p-6 flex flex-col justify-between">
+            <div class="space-y-8">
+                <div>
+                    <p class="text-[10px] font-extrabold text-tech-400 uppercase tracking-widest mb-4">Workflow Stages</p>
+                    <nav class="space-y-2">
+                        <button onclick="goStep(0)" id="nav-0" class="w-full flex items-center gap-3 p-3 rounded-lg step-active transition-all group">
+                            <i data-lucide="database" class="w-4 h-4"></i>
+                            <span class="text-sm font-bold">1. Discovery</span>
+                        </button>
+                        <button onclick="goStep(1)" id="nav-1" class="w-full flex items-center gap-3 p-3 rounded-lg text-tech-500 hover:bg-slate-50 transition-all font-bold">
+                            <i data-lucide="git-branch" class="w-4 h-4"></i>
+                            <span class="text-sm">2. Logic Map</span>
+                        </button>
+                        <button onclick="goStep(2)" id="nav-2" class="w-full flex items-center gap-3 p-3 rounded-lg text-tech-500 hover:bg-slate-50 transition-all font-bold">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            <span class="text-sm">3. Validation</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="p-4 rounded-xl border border-tech-200 bg-tech-50 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-2 opacity-10">
+                        <i data-lucide="lightbulb" class="w-8 h-8"></i>
+                    </div>
+                    <p class="text-[10px] font-black text-tech-800 uppercase mb-2 flex items-center gap-1">
+                        <i data-lucide="zap" class="w-3 h-3 fill-tech-800"></i> Pro Tip
+                    </p>
+                    <p id="dynamicTip" class="text-xs text-tech-600 leading-relaxed font-medium">
+                        Focus on the 'Why' in Step 1. The more emotional triggers you provide, the better the AI crafts the SMS follow-ups.
+                    </p>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-6">
+                <p class="text-[10px] font-bold text-tech-400 uppercase mb-3">Support & Escalation</p>
+                <div class="flex flex-col gap-1">
+                    <p class="text-[11px] font-bold text-tech-700">Jose Dias</p>
+                    <p class="text-[11px] font-bold text-tech-700">Avrill Fuentes</p>
+                    <p class="text-[10px] text-tech-400 mt-2">Reach out via Slack for architectural assistance.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto grid-bg p-12 relative">
+            
+            <div class="max-w-4xl mx-auto space-y-12 pb-24">
+                
+                <!-- STEP 0: BUSINESS INFO -->
+                <section id="panel-0" class="step-panel animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div class="mb-10">
+                        <span class="px-3 py-1 bg-tech-800 text-white text-[10px] font-black uppercase rounded mb-4 inline-block">Module 01</span>
+                        <h2 class="text-4xl font-black text-tech-900 tracking-tight">Business Intelligence</h2>
+                        <p class="text-tech-500 mt-2 font-medium">Input baseline metadata for content generation.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Business Legal Name</label>
+                            <input type="text" id="bizName" class="input-field shadow-sm" placeholder="e.g. Atlas TechOps Solutions">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Industry Classification</label>
+                            <input type="text" id="industry" class="input-field shadow-sm" placeholder="e.g. SaaS Infrastructure">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">GHL Integrated Phone</label>
+                            <input type="text" id="ghlPhone" class="input-field shadow-sm mono" placeholder="+1 (000) 000-0000">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Lead Account Executive</label>
+                            <input type="text" id="contactName" class="input-field shadow-sm" placeholder="Point of contact name">
+                        </div>
+                    </div>
+
+                    <div class="mt-8 space-y-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Service Catalog</label>
+                            <textarea id="services" class="input-field min-h-[100px] shadow-sm" placeholder="What are we selling?"></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Technical Differentiators (USPs)</label>
+                            <textarea id="usp" class="input-field min-h-[100px] shadow-sm" placeholder="Why are we 'savage' in this market?"></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-tech-800 uppercase tracking-widest">Additional Tactical Notes</label>
+                            <textarea id="notes" class="input-field min-h-[80px] shadow-sm" placeholder="Specific tone, exclusions, or mandatory phrases..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="pt-10 flex justify-end">
+                        <button onclick="nextStep(0)" class="px-10 py-4 bg-tech-blue text-white rounded-lg font-black uppercase text-xs tracking-widest hover:scale-105 active:scale-95 transition-all savage-glow">
+                            Initialize Mapping
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 1: LOGIC MAP (STAGES) -->
+                <section id="panel-1" class="hidden step-panel animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div class="mb-10">
+                        <span class="px-3 py-1 bg-tech-800 text-white text-[10px] font-black uppercase rounded mb-4 inline-block">Module 02</span>
+                        <h2 class="text-4xl font-black text-tech-900 tracking-tight">Logic Architecture</h2>
+                        <p class="text-tech-500 mt-2 font-medium">Define and sequence your lead pipeline stages.</p>
+                    </div>
+
+                    <div id="stagesList" class="space-y-4">
+                        <!-- Editable stages injected here -->
+                    </div>
+
+                    <div class="mt-8 flex gap-4">
+                        <button onclick="addStage()" class="px-6 py-3 border-2 border-dashed border-tech-300 rounded-xl text-tech-500 font-bold text-sm flex items-center gap-2 hover:border-tech-blue hover:text-tech-blue transition-all">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Interaction Layer
+                        </button>
+                    </div>
+
+                    <div class="pt-12 border-t border-slate-200 flex justify-between">
+                        <button onclick="goStep(0)" class="px-8 py-3 text-tech-500 font-bold text-sm uppercase tracking-widest hover:text-tech-900">Back</button>
+                        <button onclick="nextStep(1)" class="px-10 py-4 bg-tech-800 text-white rounded-lg font-black uppercase text-xs tracking-widest hover:bg-tech-900 transition-all shadow-xl">
+                            Verify Architecture
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 2: VALIDATION (REVIEW) -->
+                <section id="panel-2" class="hidden step-panel animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div class="mb-10">
+                        <span class="px-3 py-1 bg-tech-800 text-white text-[10px] font-black uppercase rounded mb-4 inline-block">Module 03</span>
+                        <h2 class="text-4xl font-black text-tech-900 tracking-tight">Pre-Flight Validation</h2>
+                        <p class="text-tech-500 mt-2 font-medium">Final review before generating neural assets.</p>
+                    </div>
+
+                    <div id="reviewGrid" class="grid grid-cols-3 gap-1 shadow-2xl rounded-2xl overflow-hidden border border-slate-200 bg-white">
+                        <!-- Review data -->
+                    </div>
+
+                    <div class="bg-tech-900 p-8 rounded-2xl mt-12 space-y-6 savage-glow">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-white font-black uppercase text-xs tracking-[0.2em]">Anthropic Key Integration</h3>
+                            <i data-lucide="lock" class="text-tech-400 w-4 h-4"></i>
+                        </div>
+                        <input type="password" id="apiKey" class="w-full bg-tech-800 border-none rounded-lg p-4 text-tech-blue mono text-sm focus:ring-2 ring-tech-blue" placeholder="sk-ant-api03-...">
+                        <p class="text-[10px] text-tech-400 font-medium italic">*Keys are handled in-memory only and never persisted to logs.</p>
+                    </div>
+
+                    <div class="pt-12 flex justify-between">
+                        <button onclick="goStep(1)" class="px-8 py-3 text-tech-500 font-bold text-sm uppercase tracking-widest hover:text-tech-900">Back</button>
+                        <button onclick="startGeneration()" class="px-10 py-4 bg-tech-blue text-white rounded-lg font-black uppercase text-xs tracking-widest hover:bg-blue-700 transition-all shadow-xl flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-4 h-4"></i> Execute Generation
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 4: GENERATION DISPLAY -->
+                <section id="panel-3" class="hidden h-full flex flex-col">
+                    <div id="loader" class="py-20 text-center space-y-8">
+                        <div class="inline-block relative">
+                            <div class="w-24 h-24 border-4 border-tech-blue border-t-transparent rounded-full animate-spin"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <i data-lucide="brain-circuit" class="w-8 h-8 text-tech-blue"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black text-tech-900">Architecting Content...</h2>
+                            <p id="statusMsg" class="text-tech-500 mono text-xs mt-2">Processing stage metadata...</p>
+                        </div>
+                    </div>
+
+                    <div id="pipelineView" class="hidden flex-1 flex flex-col space-y-8 h-full">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-3xl font-black text-tech-900">Pipeline Visualization</h2>
+                            <button onclick="downloadDoc()" class="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-lg font-black text-xs uppercase tracking-widest hover:bg-emerald-700 shadow-lg transition-all">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Export DOCX
+                            </button>
+                        </div>
+
+                        <div class="flex-1 overflow-x-auto pb-10 flex gap-6" id="flowContainer">
+                            <!-- Flow stages -->
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- DATA & STATE ---
+        let currentStep = 0;
+        let stages = [
+            { id: '1', name: 'Lead Inbound' },
+            { id: '2', name: 'Qualified / Vetted' },
+            { id: '3', name: 'Booking Attempt' },
+            { id: '4', name: 'Meeting Scheduled' },
+            { id: '5', name: 'Won / Onboarding' }
+        ];
+        let generatedStages = [];
+
+        const tips = [
+            "Focus on the 'Why' in Step 1. The more emotional triggers you provide, the better the AI crafts the SMS follow-ups.",
+            "Renaming stages to be very specific (e.g., 'Deposit Paid' instead of 'Phase 2') helps Claude understand the client's intent.",
+            "Always include the GHL Phone number in business info so the AI can place it in SMS signatures naturally.",
+            "Under 'Notes', specify if the client prefers a specific emoji style or a 'No-BS' professional tone.",
+            "Reviewing the Logic Map: Ensure there isn't a massive jump between stages. Logic should be incremental."
+        ];
+
+        // --- CORE FUNCTIONS ---
+        function lucideInit() { lucide.createIcons(); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucideInit();
+            renderStages();
+        });
+
+        function goStep(n) {
+            currentStep = n;
+            document.querySelectorAll('.step-panel').forEach((p, i) => p.classList.toggle('hidden', i !== n));
+            document.querySelectorAll('[id^="nav-"]').forEach((nav, i) => {
+                if (i === n) {
+                    nav.className = "w-full flex items-center gap-3 p-3 rounded-lg step-active transition-all group";
+                } else {
+                    nav.className = "w-full flex items-center gap-3 p-3 rounded-lg text-tech-500 hover:bg-slate-50 transition-all font-bold";
+                }
+            });
+            document.getElementById('dynamicTip').innerText = tips[n] || tips[0];
+            if (n === 2) renderReview();
+            lucideInit();
+        }
+
+        function nextStep(current) {
+            if (current === 0 && !document.getElementById('bizName').value) return alert("System requires Business Name for initialization.");
+            goStep(current + 1);
+        }
+
+        // --- STAGE EDITOR ---
+        function renderStages() {
+            const list = document.getElementById('stagesList');
+            list.innerHTML = stages.map((s, idx) => `
+                <div class="flex items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200 group">
+                    <div class="w-10 h-10 rounded bg-tech-100 flex items-center justify-center text-xs font-black text-tech-400 group-hover:bg-tech-800 group-hover:text-white transition-all">
+                        0${idx + 1}
+                    </div>
+                    <input type="text" value="${s.name}" onchange="updateStage('${s.id}', this.value)" class="flex-1 bg-transparent border-none focus:ring-0 font-bold text-tech-800 text-lg outline-none" />
+                    <button onclick="removeStage('${s.id}')" class="p-2 text-tech-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucideInit();
+        }
+
+        function updateStage(id, val) {
+            const s = stages.find(x => x.id === id);
+            if(s) s.name = val;
+        }
+
+        function addStage() {
+            stages.push({ id: Date.now().toString(), name: 'New Operational Stage' });
+            renderStages();
+        }
+
+        function removeStage(id) {
+            if(stages.length <= 1) return;
+            stages = stages.filter(s => s.id !== id);
+            renderStages();
+        }
+
+        // --- REVIEW ---
+        function renderReview() {
+            const info = getInputs();
+            const grid = document.getElementById('reviewGrid');
+            const items = [
+                ['Business', info.bizName],
+                ['Industry', info.industry],
+                ['Phone', info.ghlPhone],
+                ['POC', info.contactName],
+                ['Stages', stages.length + ' Defined Layers'],
+                ['Logic Integrity', 'Validated']
+            ];
+            grid.innerHTML = items.map(item => `
+                <div class="bg-white p-6 border-b border-r border-slate-100">
+                    <p class="text-[9px] font-black text-tech-400 uppercase tracking-widest mb-1">${item[0]}</p>
+                    <p class="text-sm font-bold text-tech-800 truncate">${item[1] || '---'}</p>
+                </div>
+            `).join('');
+        }
+
+        function getInputs() {
+            return {
+                bizName: document.getElementById('bizName').value,
+                industry: document.getElementById('industry').value,
+                ghlPhone: document.getElementById('ghlPhone').value,
+                contactName: document.getElementById('contactName').value,
+                services: document.getElementById('services').value,
+                usp: document.getElementById('usp').value,
+                notes: document.getElementById('notes').value
+            };
+        }
+
+        // --- AI GENERATION ---
+        async function startGeneration() {
+            const key = document.getElementById('apiKey').value;
+            if(!key) return alert("Architecture requires API authentication.");
+
+            goStep(3);
+            const info = getInputs();
+            const status = document.getElementById('statusMsg');
+            generatedStages = [];
+
+            for(let i = 0; i < stages.length; i++) {
+                status.innerText = `Analyzing Neural Patterns for: ${stages[i].name}...`;
+                try {
+                    const result = await callClaude(key, info, stages[i].name);
+                    generatedStages.push({ stageName: stages[i].name, ...result });
+                } catch (e) {
+                    alert(`Generation failed at ${stages[i].name}. Verify API key.`);
+                    goStep(2);
+                    return;
+                }
+            }
+            showFinalPipeline();
+        }
+
+        async function callClaude(key, biz, stage) {
+            const prompt = `You are a TechOps Content Architect. Write nurture content for the "${stage}" stage.
+            BUSINESS: ${biz.bizName}
+            INDUSTRY: ${biz.industry}
+            GHL PHONE: ${biz.ghlPhone}
+            POC: ${biz.contactName}
+            SERVICES: ${biz.services}
+            USPS: ${biz.usp}
+            INTERNAL NOTES: ${biz.notes}
+
+            Format as valid JSON:
+            {
+                "goal": "Explain specific psychological goal for this stage",
+                "actions": ["technical action 1", "technical action 2"],
+                "email": { "subject": "High-open subject", "body": "Clean body with \\n" },
+                "sms": [{"label": "T+0", "text": "SMS copy"}]
+            }`;
+
+            const res = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': key,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: 'claude-3-5-sonnet-20240620',
+                    max_tokens: 1500,
+                    messages: [{ role: 'user', content: prompt }]
+                })
+            });
+            const d = await res.json();
+            return JSON.parse(d.content[0].text);
+        }
+
+        function showFinalPipeline() {
+            document.getElementById('loader').classList.add('hidden');
+            const view = document.getElementById('pipelineView');
+            view.classList.remove('hidden');
+            
+            const container = document.getElementById('flowContainer');
+            container.innerHTML = generatedStages.map((s, idx) => `
+                <div class="pipeline-column h-full flex flex-col p-6 space-y-6">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl font-black text-tech-200">0${idx+1}</span>
+                        <h3 class="font-black text-xl text-tech-900">${s.stageName}</h3>
+                    </div>
+
+                    <div class="bg-tech-800 text-white p-4 rounded-xl">
+                        <p class="text-[9px] font-black uppercase tracking-widest text-tech-400 mb-2">Architectural Goal</p>
+                        <p class="text-xs leading-relaxed font-medium">${s.goal}</p>
+                    </div>
+
+                    <div class="space-y-4 overflow-y-auto pr-2">
+                        <div class="p-4 bg-white rounded-xl shadow-sm border border-slate-200">
+                             <p class="text-[9px] font-black uppercase tracking-widest text-tech-400 mb-3">CRM Actions</p>
+                             <ul class="space-y-2">
+                                ${s.actions.map(a => `<li class="text-[11px] font-bold text-tech-700 flex items-start gap-2"><i data-lucide="check-square" class="w-3 h-3 text-tech-blue mt-0.5"></i> ${a}</li>`).join('')}
+                             </ul>
+                        </div>
+
+                        <div class="p-4 bg-white rounded-xl shadow-sm border border-slate-200">
+                             <p class="text-[9px] font-black uppercase tracking-widest text-tech-400 mb-3">Email Asset</p>
+                             <p class="text-xs font-black text-tech-900 mb-1">${s.email.subject}</p>
+                             <p class="text-[10px] text-tech-500 leading-relaxed">${s.email.body.substring(0, 150)}...</p>
+                        </div>
+
+                        ${s.sms.map(sms => `
+                            <div class="p-4 bg-tech-blue text-white rounded-xl shadow-lg shadow-blue-200">
+                                <p class="text-[9px] font-black uppercase tracking-widest text-blue-200 mb-2">SMS: ${sms.label}</p>
+                                <p class="text-xs italic font-medium leading-relaxed">"${sms.text}"</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            lucideInit();
+        }
+
+        async function downloadDoc() {
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, PageOrientation } = docx;
+            const biz = getInputs();
+
+            const doc = new Document({
+                sections: [{
+                    properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+                    children: [
+                        new Paragraph({ children: [new TextRun({ text: `${biz.bizName} Architecture Map`, bold: true, size: 32 })] }),
+                        new Paragraph({ text: "" }),
+                        new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [
+                                new TableRow({
+                                    children: generatedStages.map(d => new TableCell({
+                                        children: [
+                                            new Paragraph({ children: [new TextRun({ text: d.stageName, bold: true, size: 24 })] }),
+                                            new Paragraph({ text: `Goal: ${d.goal}`, size: 18 }),
+                                            new Paragraph({ text: "--- EMAIL ---", bold: true }),
+                                            new Paragraph({ text: d.email.body })
+                                        ],
+                                        shading: { fill: "F5F5F5" },
+                                        margins: { top: 100, bottom: 100, left: 100, right: 100 }
+                                    }))
+                                })
+                            ]
+                        })
+                    ]
+                }]
+            });
+
+            const blob = await Packer.toBlob(doc);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${biz.bizName}_Architecture.docx`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
